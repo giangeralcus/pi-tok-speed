@@ -1,33 +1,23 @@
 # pi-tok-speed
 
-> ⚠️ **DEPRECATED** — merged into [pi-cc-ui-id](https://github.com/giangeralcus/pi-cc-ui-id) (v0.4.0+).
-> All features live there now: precise per-message tok/s, session average, cost,
-> per-model breakdown, and the JSONL session log (`~/.pi/agent/tok-speed-stats.jsonl`,
-> path unchanged). The footer live estimate was dropped on purpose — the cc-ui-id
-> spinner already shows live tok/s while streaming. Install pi-cc-ui-id instead:
->
-> ```bash
-> pi install git:github.com/giangeralcus/pi-cc-ui-id
-> ```
+Lightweight live tokens/sec, TTFT (Time To First Token), and spend tracker for the [pi coding agent](https://github.com/badlogic/pi-mono) footer.
 
-Live tokens/sec + spend tracker for the [pi coding agent](https://github.com/badlogic/pi-mono) footer.
+Zero runtime dependencies. Leaves pi's default footer untouched.
 
 ## What you get
 
 ```
-While streaming:   ⚡ ~54 tok/s · avg 57 · $0.0123 · ↓~1.2k tok
-Message finalized: ⚡ 58 tok/s · avg 57 · $0.0123 · 256 tok
-Turn ended:        ⚡ avg 57 tok/s (glm 51 · dsv4 69) · $0.0123 · 12 msg
+While streaming:   ⚡ ~54 tok/s · avg 57 · ttft 1.2s · $0.0123 · ↓~1.2k tok
+Message finalized: ⚡ 58 tok/s · avg 57 · ttft 1.2s · $0.0123 · ↓256 tok
+Turn ended:        ⚡ avg 57 tok/s (glm-5.3 51 · deepseek-v4 69) · ttft 1.4s · $0.0123 · 12 msg
 ```
 
-- **Live estimate** while the model is writing (chars/4 over text + thinking + toolcall deltas, throttled 250ms)
-- **Exact reading** per message from real usage counts over the decode window (first delta → finalize, TTFT excluded)
-- **Session average**: total exact output tokens ÷ total exact decode seconds, plus cumulative session cost and tokens
-- **Per-model breakdown** when multiple models are used in one session — turn-end summary shows each model's avg tok/s, model-change toasts show that model's own session stats, and the stats log gets a `perModel` object
-- **Price rate announcements** on model change (in/out per M tokens, cache read) — plus that model's own session stats (messages, avg tok/s, spend)
-- **Session end summary** appended to `~/.pi/agent/tok-speed-stats.jsonl` (model, messages, in/out tokens, cost, avg tok/s, decode seconds, price rates, per-model breakdown). Next session start shows the previous summary as a toast.
-- **`/tokspeed`** command to toggle the indicator on/off
-- pi's default footer (usage + cost) stays untouched — this adds a status line
+- **Live streaming speed**: `chars / 4` estimate across text, thinking, and toolcall deltas (throttled every 250ms).
+- **Exact per-message tok/s**: real `usage.output` divided by exact decode duration (first delta → message end, TTFT excluded).
+- **TTFT tracking**: measures request start (`before_provider_request` / `turn_start`) → first streamed delta, per message and session average.
+- **Per-model breakdown**: tracks speed, TTFT, tokens, and spend separately when switching models mid-session.
+- **Cross-session leaderboard**: appends session summaries to `~/.pi/agent/tok-speed-stats.jsonl` and shows your fastest/cheapest models via `/tokspeed stats`.
+- **Cross-platform**: works on macOS, Linux, and Windows (`os.tmpdir()` debug log, automatic parent directory creation for stats log).
 
 ## Install
 
@@ -35,20 +25,28 @@ Turn ended:        ⚡ avg 57 tok/s (glm 51 · dsv4 69) · $0.0123 · 12 msg
 pi install git:github.com/giangeralcus/pi-tok-speed
 ```
 
-Then reload (`/reload`) or restart pi.
+Then run `/reload` or restart pi.
+
+## Commands
+
+| Command | Action |
+|---|---|
+| `/tokspeed` | Toggle the footer status line on/off |
+| `/tokspeed on` / `off` | Explicitly enable or disable |
+| `/tokspeed stats` | Show cross-session per-model speed, TTFT, and spend leaderboard |
+| `/tokspeed reset` | Reset current session counters |
 
 ## Debug
 
-Set `TOKSPEED_DEBUG=1` before launching pi → writes timings to `/tmp/tok-speed.log`.
+Set `TOKSPEED_DEBUG=1` before launching pi to write timing logs to `<os.tmpdir()>/tok-speed.log`.
 
-## Benchmark context
+## Development
 
-Measured with [token-sec-calc](https://github.com/TechPreacher/token-sec-calc) against the opencode-go gateway (patched to send `x-opencode-session` + `x-opencode-client` headers):
+Requires Node.js 24+ (native TypeScript execution, no build step):
 
-| Model | tok/s | TTFT p50 |
-|---|---|---|
-| glm-5.3-flash | ~52 | 1.8s |
-| deepseek-v4-flash | ~69 | 3.1s |
+```bash
+npm test
+```
 
 ## License
 
