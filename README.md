@@ -4,6 +4,10 @@ Lightweight live tokens/sec, TTFT (Time To First Token), and spend tracker for t
 
 Zero runtime dependencies. Leaves pi's default footer untouched.
 
+Made by **Gian Geralcus** · [GitHub](https://github.com/giangeralcus)
+
+This repo covers just the simple basics — feel free to fork it and continue developing it however you like.
+
 ## What you get
 
 ```
@@ -50,4 +54,4 @@ npm test
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Gian Geralcus.
